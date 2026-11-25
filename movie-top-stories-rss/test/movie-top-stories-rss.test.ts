@@ -26,6 +26,7 @@ import {
   respond,
   segments,
   SOURCES,
+  storiesFor,
   type Story,
   topStories,
 } from "../movie-top-stories-rss.ts";
@@ -145,9 +146,12 @@ test("publishes only days that have ended in New York", () => {
   );
 });
 
-test("19 November: the Cliff Booth reviews, The Nightingale, Night Nurse", () => {
-  const [one, two, three, ...rest] = topStories(posts, "2026-11-19");
-  assertEquals(rest.length, 0, "three stories");
+test("19 November: Cliff Booth, The Nightingale, Night Nurse and two deals", () => {
+  const [one, two, three, four, five, ...rest] = topStories(
+    posts,
+    "2026-11-19",
+  );
+  assertEquals(rest.length, 0, "five stories on a Thursday");
 
   assertEquals(one.outlets, 6, "Cliff Booth outlets");
   assert(
@@ -169,6 +173,41 @@ test("19 November: the Cliff Booth reviews, The Nightingale, Night Nurse", () =>
     !has(three, /Odyssey|Nolan/),
     "Nolan's deleted scenes are another story, though both mention cuts",
   );
+
+  assert(
+    titles(four).every((t) => /Trash Mountain/.test(t)),
+    "Magnolia buys ‘Trash Mountain’",
+  );
+  assert(
+    titles(five).every((t) => /Tendo Nagenda/.test(t)),
+    "Tendo Nagenda to Proximity",
+  );
+});
+
+test("five stories on weekdays, three on weekends", () => {
+  assertEquals(
+    ["2026-11-16", "2026-11-20", "2026-11-21", "2026-11-22"].map(storiesFor),
+    [5, 5, 3, 3],
+    "Mon, Fri, Sat, Sun",
+  );
+
+  // Five two-outlet stories on a Saturday still make three items.
+  const saturday: Post[] = [
+    "Alpha",
+    "Bravo",
+    "Charlie",
+    "Delta",
+    "Echo",
+  ].flatMap((name, n) =>
+    ["deadline", "variety"].map((source) => ({
+      source,
+      title: `${name} Quill Joins ‘${name} Harbor’`,
+      link: `https://example.com/${source}/${n}`,
+      ts: Date.UTC(2026, 10, 21, 15 + n),
+    })),
+  );
+  assertEquals(topStories(saturday, "2026-11-21").length, 3, "Saturday");
+  assertEquals(topStories(saturday, "2026-11-21", 9).length, 5, "all five");
 });
 
 test("a film title in common is not enough on its own", () => {
@@ -214,6 +253,59 @@ test("17 November: reviews and first reactions group by the kind of post", () =>
   );
 });
 
+test("one franchise's separate stories stay apart; trades lead", () => {
+  // Headlines from 24 November 2026, trimmed. Both stories say "Avengers:
+  // Doomsday" and "Marvel"; only the names in them are the story.
+  const p = (source: string, title: string, h: number): Post => ({
+    source,
+    title,
+    link: `https://example.com/${source}/${h}`,
+    ts: Date.UTC(2026, 10, 24, h),
+  });
+  const day = [
+    p(
+      "comicbook",
+      "Chris Evans’ Return in Avengers: Doomsday Has Already Spoiled Steve Rogers’ Perfect Arc",
+      13,
+    ),
+    p(
+      "variety",
+      "Chris Evans Took Secret Marvel Meetings for Years After ‘Avengers: Endgame’ to Discuss His Return",
+      15,
+    ),
+    p(
+      "comicbook",
+      "Chris Evans Just Confirmed a Big Avengers: Doomsday Theory, And Marvel Fans Shouldn’t Be Surprised",
+      16,
+    ),
+    p(
+      "deadline",
+      "Marvel Plans Patrick Stewart Tribute In ‘Avengers: Doomsday’ As Anthony Russo Recalls Actor’s Last Day",
+      17,
+    ),
+    p(
+      "variety",
+      "Patrick Stewart Was ‘Struggling’ on Last Day of Filming ‘Avengers: Doomsday’; Marvel Plans to Add Tribute",
+      18,
+    ),
+    p(
+      "thewrap",
+      "Patrick Stewart’s Professor X Is the ‘Conscience’ of ‘Avengers: Doomsday’ in Farewell Performance",
+      19,
+    ),
+  ];
+  const stories = topStories(day, "2026-11-24");
+  const stewart = stories.find((s) => has(s, /Patrick Stewart/))!;
+  const evans = stories.find((s) => has(s, /Chris Evans/))!;
+  assert(stewart && evans && stewart !== evans, "two stories");
+  assert(!has(stewart, /Chris Evans/), "no Chris Evans in the Stewart story");
+  assertEquals(
+    evans.lead.source,
+    "variety",
+    "Variety leads though ComicBook.com was two hours earlier",
+  );
+});
+
 test("ties come out the same whatever order posts arrive in", () => {
   const a = topStories(posts, "2026-11-19", 9).map((s) => s.lead.link);
   const b = topStories([...posts].reverse(), "2026-11-19", 9).map(
@@ -243,7 +335,7 @@ test("one outlet running a story twice does not make it big", () => {
   assertEquals(story.posts.length, 3, "all three posts");
 });
 
-test("renders well-formed RSS, three items a day, #1 newest", () => {
+test("renders well-formed RSS, five items a weekday, #1 newest", () => {
   const days = ["2026-11-19", "2026-11-18", "2026-11-17"];
   const stories = days.flatMap((d) => topStories(posts, d));
   const xml = renderRss(stories, "https://feeds.brady.town/x", Date.now());
@@ -252,9 +344,9 @@ test("renders well-formed RSS, three items a day, #1 newest", () => {
   const guids = [...xml.matchAll(/<guid isPermaLink="false">([^<]+)</g)].map(
     (m) => m[1],
   );
-  assertEquals(guids.length, 9, "items");
+  assertEquals(guids.length, 15, "items");
   assertEquals(guids[0], "movie-top-stories:2026-11-19:1", "first guid");
-  assertEquals(new Set(guids).size, 9, "unique guids");
+  assertEquals(new Set(guids).size, 15, "unique guids");
 
   const dates = [...xml.matchAll(/<pubDate>([^<]+)</g)].map((m) =>
     Date.parse(m[1]),
@@ -302,8 +394,8 @@ test("the handler fetches each source for the right window", async () => {
     );
     assertEquals(res.status, 200, "status");
     const xml = await res.text();
-    assertEquals((xml.match(/<item>/g) ?? []).length, 9, "items");
-    assert(xml.includes("movie-top-stories:2026-11-17:3"), "oldest day");
+    assertEquals((xml.match(/<item>/g) ?? []).length, 15, "items");
+    assert(xml.includes("movie-top-stories:2026-11-17:5"), "oldest day");
     assert(!xml.includes(":2026-11-16:"), "nothing before the window");
     assertEquals(
       asked[0].searchParams.get("after"),

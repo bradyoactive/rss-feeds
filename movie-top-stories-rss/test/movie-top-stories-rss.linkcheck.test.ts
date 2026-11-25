@@ -14,6 +14,7 @@ import {
   finishedDays,
   nextDay,
   SOURCES,
+  storiesFor,
   topStories,
   type Post,
 } from "../movie-top-stories-rss.ts";
@@ -44,9 +45,14 @@ for (const s of SOURCES) {
   });
 }
 
-liveTest("yesterday has three stories and their links are served", async () => {
+liveTest("yesterday has its stories and their links are served", async () => {
   const stories = topStories(posts, yesterday);
-  assert(stories.length === 3, `only ${stories.length} stories`);
+  // A slow day can run short of five stories with two outlets; three is the
+  // floor every day this has been run against has cleared.
+  assert(
+    stories.length >= Math.min(3, storiesFor(yesterday)),
+    `only ${stories.length} stories`,
+  );
 
   // JoBlo's article pages sit behind a Cloudflare bot challenge that 403s
   // every automated request, real path or not (its REST API does not), so

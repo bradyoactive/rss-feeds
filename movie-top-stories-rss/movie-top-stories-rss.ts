@@ -1,5 +1,6 @@
 /**
- * The three biggest movie stories of each day, as RSS.
+ * The biggest movie stories of each day, as RSS: five on weekdays, three
+ * on weekends.
  *
  * No single site publishes a "top stories" list for film, so this works one
  * out. "Biggest" here means "covered by the most outlets": a casting rumour one
@@ -20,26 +21,40 @@
  * to film, so a TV story IndieWire alone covers never does.
  *
  * Days run midnight to midnight New York time, and a day is published only
- * once it is over, so a day's three stories do not reshuffle while readers are
- * looking at them. The feed carries the last few days, three items each.
+ * once it is over, so a day's stories do not reshuffle while readers are
+ * looking at them. Only posts from the same day count towards a story: letting
+ * coverage run across days was tried, and over several days the name matching
+ * chains unrelated stories together and credits them to an early teaser post.
+ * The feed carries the last three days. Weekends get three stories, not five,
+ * because the trades publish far less then and the fourth and fifth weekend
+ * stories are mostly two-outlet filler.
  *
  * Grouping is deliberately plain: two headlines are the same story when they
- * share at least two distinctive words, where distinctive means not on the
- * stop list and not common across that day's headlines. Names carry it —
- * "Tendo Nagenda", "Proximity" — and a headline that only shares "Oscar" and
- * "review" with another is kept apart.
+ * share two names or titles, at least one of them unmistakable (two words or
+ * more, or a whole quoted title), or one unmistakable name and the same kind
+ * of post (two trailers, two reviews). Names carry it, "Tendo Nagenda",
+ * "Proximity Media", and a headline that only shares "Oscar" and "review"
+ * with another is kept apart.
  */
 
 const TITLE = "Top Movie Stories";
 const DESCRIPTION =
-  "The three movie stories the most outlets covered each day, from Deadline, " +
+  "The movie stories the most outlets covered each day (five on weekdays, " +
+  "three on weekends), from Deadline, " +
   "Variety, THR, TheWrap, IndieWire, JoBlo and ComicBook.com.";
 const ZONE = "America/New_York";
 
 /** How many finished days the feed carries. */
 export const DAYS = 3;
-/** Stories per day. */
-export const PER_DAY = 3;
+/** Stories per day: fewer on weekends, when far less is published. */
+export const WEEKDAY_STORIES = 5;
+export const WEEKEND_STORIES = 3;
+
+/** How many stories a New York day gets. */
+export function storiesFor(day: string): number {
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+  return weekday === 0 || weekday === 6 ? WEEKEND_STORIES : WEEKDAY_STORIES;
+}
 /** A story run by a single outlet is not a big story, however long the day. */
 const MIN_OUTLETS = 2;
 
@@ -51,46 +66,58 @@ const CACHE_SECONDS = 60 * 60;
 
 export interface Source {
   key: string;
+  /** A trade, whose headline is preferred to lead a story it covered. */
+  trade: boolean;
   name: string;
   site: string;
   /** Query that narrows the posts endpoint to film, or "" for none. */
   filter: string;
 }
 
-/** Order breaks ties when choosing which outlet's headline leads a story. */
+/**
+ * Order breaks ties when choosing which outlet's headline leads a story. The
+ * first five are trades, whose headlines state the news; JoBlo and
+ * ComicBook.com are often first but as often with an opinion piece.
+ */
 export const SOURCES: Source[] = [
   {
     key: "deadline",
+    trade: true,
     name: "Deadline",
     site: "https://deadline.com",
     filter: "vertical=524",
   },
   {
     key: "variety",
+    trade: true,
     name: "Variety",
     site: "https://variety.com",
     filter: "vertical=524",
   },
   {
     key: "thr",
+    trade: true,
     name: "The Hollywood Reporter",
     site: "https://www.hollywoodreporter.com",
     filter: "categories=59",
   },
   {
     key: "thewrap",
+    trade: true,
     name: "TheWrap",
     site: "https://www.thewrap.com",
     filter: "categories=12",
   },
   {
     key: "indiewire",
+    trade: true,
     name: "IndieWire",
     site: "https://www.indiewire.com",
     filter: "",
   },
   {
     key: "joblo",
+    trade: false,
     name: "JoBlo",
     site: "https://www.joblo.com",
     // Movie news, horror news, movie trailers, movie reviews.
@@ -98,6 +125,7 @@ export const SOURCES: Source[] = [
   },
   {
     key: "comicbook",
+    trade: false,
     name: "ComicBook.com",
     site: "https://comicbook.com",
     filter: "categories=26",
@@ -273,6 +301,12 @@ const STOP = new Set(
       "dies dead death died age obituary studio studios exec executive " +
       "producer producers produce production writer writers script plus " +
       "hollywood industry fans fan reacts audience audiences",
+    // Studio and universe names a franchise's every post carries, and the
+    // verbs fan sites hang any item on. Without these, two Avengers stories
+    // on the same day are one story because both say "Marvel" and "confirms".
+    "marvel mcu dc dcu universe confirms confirm confirmed confirming " +
+      "teases tease teased explains explain recalls recall plans plan " +
+      "return returns returning returned reunion theory spoiler spoilers",
   ]
     .join(" ")
     .split(" "),
@@ -368,7 +402,11 @@ function sharedRuns(
  * The top stories of one day. Posts outside it are ignored, so the whole
  * fetched window can be passed in.
  */
-export function topStories(all: Post[], day: string, limit = PER_DAY): Story[] {
+export function topStories(
+  all: Post[],
+  day: string,
+  limit = storiesFor(day),
+): Story[] {
   const start = dayStart(day);
   const end = dayStart(nextDay(day));
   const posts = all
@@ -414,6 +452,7 @@ export function topStories(all: Post[], day: string, limit = PER_DAY): Story[] {
   });
 
   const order = new Map(SOURCES.map((s, i) => [s.key, i]));
+  const trades = new Set(SOURCES.filter((s) => s.trade).map((s) => s.key));
 
   const ranked = [...groups.values()]
     .map((members) => {
@@ -421,19 +460,20 @@ export function topStories(all: Post[], day: string, limit = PER_DAY): Story[] {
       // The story is led by the first post to break it, among those that are
       // plainly about it: a day-long story collects think pieces and asides
       // whose headlines only touch it, so posts sharing less than half as
-      // much with the rest as the best-connected one are passed over.
+      // much with the rest as the best-connected one are passed over. A
+      // trade's headline is preferred when a trade covered it at all.
       const scored = members.map((i) => ({
         i,
         score: members.reduce((n, j) => n + (i === j ? 0 : shared(i, j)), 0),
       }));
       const best = Math.max(...scored.map((m) => m.score));
-      const lead = scored
-        .filter((m) => m.score * 2 >= best)
-        .sort(
-          (a, b) =>
-            posts[a.i].ts - posts[b.i].ts ||
-            order.get(posts[a.i].source)! - order.get(posts[b.i].source)!,
-        )[0].i;
+      const central = scored.filter((m) => m.score * 2 >= best);
+      const fromTrades = central.filter((m) => trades.has(posts[m.i].source));
+      const lead = (fromTrades.length ? fromTrades : central).sort(
+        (a, b) =>
+          posts[a.i].ts - posts[b.i].ts ||
+          order.get(posts[a.i].source)! - order.get(posts[b.i].source)!,
+      )[0].i;
       return {
         members,
         lead,
