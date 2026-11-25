@@ -1,6 +1,6 @@
 /**
  * Offline tests for the top movie stories feed. The fixture holds every film
- * post the six sources published from 16 to 19 November 2026, New York time,
+ * post the seven sources published from 16 to 19 November 2026, New York time,
  * as their REST APIs return them (id, date_gmt, link and title only), keyed by
  * source. Refresh one source and day with, for example:
  *
@@ -51,7 +51,7 @@ test("the fixture covers every source", () => {
     "sources",
   );
   for (const [key, rows] of Object.entries(fixture)) {
-    assert(rows.length > 40, `${key} has only ${rows.length} posts`);
+    assert(rows.length > 30, `${key} has only ${rows.length} posts`);
   }
 });
 
@@ -146,41 +146,47 @@ test("publishes only days that have ended in New York", () => {
   );
 });
 
-test("19 November: Cliff Booth, The Nightingale, Night Nurse and two deals", () => {
+test("19 November: Cliff Booth, the HMMAs, The Nightingale, Night Nurse, a deal", () => {
   const [one, two, three, four, five, ...rest] = topStories(
     posts,
     "2026-11-19",
   );
   assertEquals(rest.length, 0, "five stories on a Thursday");
 
-  assertEquals(one.outlets, 6, "Cliff Booth outlets");
+  assertEquals(one.outlets, 7, "Cliff Booth outlets");
   assert(
     titles(one).every((t) => /Cliff Booth/.test(t)),
     "every Cliff Booth post and nothing else",
   );
 
+  // Gold Derby's coverage is what lifts the awards above the trailer.
   assert(
-    titles(two).every((t) => /Nightingale/.test(t)),
-    "The Nightingale trailer",
+    titles(two).every((t) => /Hollywood Music in Media/i.test(t)),
+    "the Hollywood Music in Media Awards",
   );
-  assertEquals(two.outlets, 4, "Nightingale outlets");
+  assert(
+    two.posts.some((p) => p.source === "goldderby"),
+    "Gold Derby ran it",
+  );
 
   assert(
-    titles(three).every((t) => /Night Nurse|Rosario Dawson/.test(t)),
+    titles(three).every((t) => /Nightingale/.test(t)),
+    "The Nightingale trailer",
+  );
+  assertEquals(three.outlets, 4, "Nightingale outlets");
+
+  assert(
+    titles(four).every((t) => /Night Nurse|Rosario Dawson/.test(t)),
     "Night Nurse",
   );
   assert(
-    !has(three, /Odyssey|Nolan/),
+    !has(four, /Odyssey|Nolan/),
     "Nolan's deleted scenes are another story, though both mention cuts",
   );
 
   assert(
-    titles(four).every((t) => /Trash Mountain/.test(t)),
+    titles(five).every((t) => /Trash Mountain/.test(t)),
     "Magnolia buys ‘Trash Mountain’",
-  );
-  assert(
-    titles(five).every((t) => /Tendo Nagenda/.test(t)),
-    "Tendo Nagenda to Proximity",
   );
 });
 
@@ -226,7 +232,7 @@ test("a film title in common is not enough on its own", () => {
 
 test("16 November: Robert Pattinson is James Bond, led by the news itself", () => {
   const [one] = topStories(posts, "2026-11-16");
-  assertEquals(one.outlets, 6, "every outlet ran it");
+  assertEquals(one.outlets, 7, "every outlet ran it");
   assert(one.posts.length >= 25, `only ${one.posts.length} posts`);
   assert(/Bond|007/.test(one.lead.title), `lead was "${one.lead.title}"`);
   assert(
@@ -363,7 +369,7 @@ test("renders well-formed RSS, five items a weekday, #1 newest", () => {
 
   // The description is escaped HTML listing every outlet's post.
   const first = xml.slice(xml.indexOf("<item>"), xml.indexOf("</item>"));
-  assert(first.includes("covered by 6 outlets"), "outlet count");
+  assert(first.includes("covered by 7 outlets"), "outlet count");
   assert(first.includes("&lt;li&gt;IndieWire: &lt;a href="), "IndieWire link");
 });
 

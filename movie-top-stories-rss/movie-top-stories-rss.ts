@@ -5,18 +5,23 @@
  * No single site publishes a "top stories" list for film, so this works one
  * out. "Biggest" here means "covered by the most outlets": a casting rumour one
  * blog runs is small, a trailer or a death that every trade writes up the same
- * afternoon is big. Each day's film posts from six outlets are grouped into
+ * afternoon is big. Each day's film posts from seven outlets are grouped into
  * stories by the names in their headlines, and the stories that the most
  * outlets ran win.
  *
- * Sources: Deadline, Variety, The Hollywood Reporter, TheWrap, IndieWire and
- * JoBlo. ComicBook.com was one until 2026-11-25 and was dropped by choice; its
- * movie category is mostly franchise opinion pieces, and leaving it out
- * changed two of 44 daily slots. All six run WordPress and leave its REST API open,
+ * Sources: Deadline, Variety, The Hollywood Reporter, TheWrap, IndieWire,
+ * JoBlo and Gold Derby. ComicBook.com was one until 2026-11-25 and was dropped
+ * by choice; its movie category is mostly franchise opinion pieces, and
+ * leaving it out changed two of 44 daily slots. Gold Derby replaced it: of the
+ * sites tried, it moved the most stories into the lists that the trades also
+ * covered (awards, festivals, trailers). It shares an owner, Penske Media,
+ * with Deadline, Variety, THR and IndieWire, so five of the seven are one
+ * company's newsrooms; worth remembering when a story's count looks high.
+ * All seven run WordPress and leave its REST API open,
  * which matters because their RSS feeds hold only the last few hours: Deadline's
  * film feed spans about four hours. The REST API takes a date range, so one
- * request (or two, on a busy Deadline day) returns a whole day's posts. Five of
- * the six can be narrowed to film there (Deadline and Variety by their
+ * request (or two, on a busy Deadline day) returns a whole day's posts. Six of
+ * the seven can be narrowed to film there (Deadline and Variety by their
  * "vertical" taxonomy, the others by category). IndieWire's categories are by
  * format, not medium, so its TV posts come along too. That is harmless: a
  * story needs two outlets to rank, and every outlet but IndieWire is filtered
@@ -43,7 +48,7 @@ const TITLE = "Top Movie Stories";
 const DESCRIPTION =
   "The movie stories the most outlets covered each day (five on weekdays, " +
   "three on weekends), from Deadline, " +
-  "Variety, THR, TheWrap, IndieWire and JoBlo.";
+  "Variety, THR, TheWrap, IndieWire, JoBlo and Gold Derby.";
 const ZONE = "America/New_York";
 
 /** How many finished days the feed carries. */
@@ -79,7 +84,8 @@ export interface Source {
 /**
  * Order breaks ties when choosing which outlet's headline leads a story. The
  * first five are trades, whose headlines state the news; JoBlo is often
- * first but as often with an opinion piece.
+ * first but as often with an opinion piece, and Gold Derby's headlines are
+ * often an awards angle on the news rather than the news itself.
  */
 export const SOURCES: Source[] = [
   {
@@ -124,6 +130,15 @@ export const SOURCES: Source[] = [
     site: "https://www.joblo.com",
     // Movie news, horror news, movie trailers, movie reviews.
     filter: "categories=26200,26213,83051,26196",
+  },
+  {
+    key: "goldderby",
+    trade: false,
+    name: "Gold Derby",
+    site: "https://www.goldderby.com",
+    // Film, and its child Film News, which the filter does not include
+    // on its own.
+    filter: "categories=13111,13118",
   },
 ];
 
