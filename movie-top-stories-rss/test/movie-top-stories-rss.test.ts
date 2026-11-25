@@ -1,6 +1,6 @@
 /**
  * Offline tests for the top movie stories feed. The fixture holds every film
- * post the seven sources published from 16 to 19 November 2026, New York time,
+ * post the six sources published from 16 to 19 November 2026, New York time,
  * as their REST APIs return them (id, date_gmt, link and title only), keyed by
  * source. Refresh one source and day with, for example:
  *
@@ -226,7 +226,7 @@ test("a film title in common is not enough on its own", () => {
 
 test("16 November: Robert Pattinson is James Bond, led by the news itself", () => {
   const [one] = topStories(posts, "2026-11-16");
-  assertEquals(one.outlets, 7, "every outlet ran it");
+  assertEquals(one.outlets, 6, "every outlet ran it");
   assert(one.posts.length >= 25, `only ${one.posts.length} posts`);
   assert(/Bond|007/.test(one.lead.title), `lead was "${one.lead.title}"`);
   assert(
@@ -264,7 +264,7 @@ test("one franchise's separate stories stay apart; trades lead", () => {
   });
   const day = [
     p(
-      "comicbook",
+      "joblo",
       "Chris Evans’ Return in Avengers: Doomsday Has Already Spoiled Steve Rogers’ Perfect Arc",
       13,
     ),
@@ -274,7 +274,7 @@ test("one franchise's separate stories stay apart; trades lead", () => {
       15,
     ),
     p(
-      "comicbook",
+      "joblo",
       "Chris Evans Just Confirmed a Big Avengers: Doomsday Theory, And Marvel Fans Shouldn’t Be Surprised",
       16,
     ),
@@ -302,7 +302,7 @@ test("one franchise's separate stories stay apart; trades lead", () => {
   assertEquals(
     evans.lead.source,
     "variety",
-    "Variety leads though ComicBook.com was two hours earlier",
+    "Variety leads though JoBlo was two hours earlier",
   );
 });
 
