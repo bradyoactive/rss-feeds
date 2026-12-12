@@ -11,6 +11,7 @@ import asanaEngineeringRss from "./asana-engineering-rss/asana-engineering-rss.t
 import balkonQaRss from "./balkon-qa-rss/balkon-qa-rss.ts";
 import figmaEngineeringRss from "./figma-engineering-rss/figma-engineering-rss.ts";
 import filmspotlightRss from "./filmspotlight-rss/filmspotlight-rss.ts";
+import githubEngineeringRss from "./github-engineering-rss/github-engineering-rss.ts";
 import githubReleasesRss from "./github-releases-rss/github-releases-rss.ts";
 import harveyTechnicalRss from "./harvey-technical-rss/harvey-technical-rss.ts";
 import hexEngineeringRss from "./hex-engineering-rss/hex-engineering-rss.ts";
@@ -51,6 +52,7 @@ const feeds: Record<string, Handler> = {
   "balkon-qa-rss": balkonQaRss,
   "figma-engineering-rss": figmaEngineeringRss,
   "filmspotlight-rss": filmspotlightRss,
+  "github-engineering-rss": githubEngineeringRss,
   "github-releases-rss": githubReleasesRss,
   "harvey-technical-rss": harveyTechnicalRss,
   "hex-engineering-rss": hexEngineeringRss,
