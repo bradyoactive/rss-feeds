@@ -1,6 +1,8 @@
 /**
  * Cloudflare Workers entry point. Each feed keeps its own directory and its
  * own default-exported handler; this file only routes `/<feed-name>` to it.
+ * Feeds in `pathFeeds` also take `/<feed-name>/<anything>` and read the rest
+ * of the path themselves.
  */
 
 import oneIotaNycRss from "./1iota-nyc-rss/1iota-nyc-rss.ts";
@@ -9,6 +11,7 @@ import asanaEngineeringRss from "./asana-engineering-rss/asana-engineering-rss.t
 import balkonQaRss from "./balkon-qa-rss/balkon-qa-rss.ts";
 import figmaEngineeringRss from "./figma-engineering-rss/figma-engineering-rss.ts";
 import filmspotlightRss from "./filmspotlight-rss/filmspotlight-rss.ts";
+import githubReleasesRss from "./github-releases-rss/github-releases-rss.ts";
 import harveyTechnicalRss from "./harvey-technical-rss/harvey-technical-rss.ts";
 import hexEngineeringRss from "./hex-engineering-rss/hex-engineering-rss.ts";
 import honeycombEngineeringRss from "./honeycomb-engineering-rss/honeycomb-engineering-rss.ts";
@@ -48,6 +51,7 @@ const feeds: Record<string, Handler> = {
   "balkon-qa-rss": balkonQaRss,
   "figma-engineering-rss": figmaEngineeringRss,
   "filmspotlight-rss": filmspotlightRss,
+  "github-releases-rss": githubReleasesRss,
   "harvey-technical-rss": harveyTechnicalRss,
   "hex-engineering-rss": hexEngineeringRss,
   "honeycomb-engineering-rss": honeycombEngineeringRss,
@@ -76,13 +80,18 @@ const feeds: Record<string, Handler> = {
   "uber-backend-rss": uberBackendRss,
 };
 
+/** Feeds parameterised by path, e.g. `/github-releases-rss/<owner>/<repo>`. */
+const pathFeeds = new Set(["github-releases-rss"]);
+
 export default {
   fetch(
     req: Request,
     env: Record<string, string | undefined>,
   ): Promise<Response> | Response {
     const name = new URL(req.url).pathname.replace(/^\/+|\/+$/g, "");
-    const handler = Object.hasOwn(feeds, name) ? feeds[name] : undefined;
+    const [first] = name.split("/");
+    const key = name === first || pathFeeds.has(first) ? first : "";
+    const handler = Object.hasOwn(feeds, key) ? feeds[key] : undefined;
     if (!handler) return new Response("Not found\n", { status: 404 });
     return handler(req, env);
   },
