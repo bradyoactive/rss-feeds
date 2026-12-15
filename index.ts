@@ -22,6 +22,7 @@ import mercuryEngRss from "./mercury-eng-rss/mercury-eng-rss.ts";
 import mistralNewsRss from "./mistral-news-rss/mistral-news-rss.ts";
 import modalEngineeringRss from "./modal-engineering-rss/modal-engineering-rss.ts";
 import movieTopStoriesRss from "./movie-top-stories-rss/movie-top-stories-rss.ts";
+import nextcardArticlesRss from "./nextcard-articles-rss/nextcard-articles-rss.ts";
 import notionEngineeringRss from "./notion-engineering-rss/notion-engineering-rss.ts";
 import openaiEngineeringRss from "./openai-engineering-rss/openai-engineering-rss.ts";
 import pigeonsAndPlanesRss from "./pigeons-and-planes-rss/pigeons-and-planes-rss.ts";
@@ -63,6 +64,7 @@ const feeds: Record<string, Handler> = {
   "mistral-news-rss": mistralNewsRss,
   "modal-engineering-rss": modalEngineeringRss,
   "movie-top-stories-rss": movieTopStoriesRss,
+  "nextcard-articles-rss": nextcardArticlesRss,
   "notion-engineering-rss": notionEngineeringRss,
   "openai-engineering-rss": openaiEngineeringRss,
   "pigeons-and-planes-rss": pigeonsAndPlanesRss,
