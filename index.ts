@@ -16,6 +16,7 @@ import githubReleasesRss from "./github-releases-rss/github-releases-rss.ts";
 import harveyTechnicalRss from "./harvey-technical-rss/harvey-technical-rss.ts";
 import hexEngineeringRss from "./hex-engineering-rss/hex-engineering-rss.ts";
 import honeycombEngineeringRss from "./honeycomb-engineering-rss/honeycomb-engineering-rss.ts";
+import jamesislingtonUpdatesRss from "./jamesislington-updates-rss/jamesislington-updates-rss.ts";
 import linkedinEngineeringRss from "./linkedin-engineering-rss/linkedin-engineering-rss.ts";
 import lovableRss from "./lovable-rss/lovable-rss.ts";
 import mercuryEngRss from "./mercury-eng-rss/mercury-eng-rss.ts";
@@ -58,6 +59,7 @@ const feeds: Record<string, Handler> = {
   "harvey-technical-rss": harveyTechnicalRss,
   "hex-engineering-rss": hexEngineeringRss,
   "honeycomb-engineering-rss": honeycombEngineeringRss,
+  "jamesislington-updates-rss": jamesislingtonUpdatesRss,
   "linkedin-engineering-rss": linkedinEngineeringRss,
   "lovable-rss": lovableRss,
   "mercury-eng-rss": mercuryEngRss,
